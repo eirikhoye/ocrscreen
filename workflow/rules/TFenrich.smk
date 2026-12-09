@@ -29,6 +29,42 @@ rule liftover_sig_cre:
         "liftOver {input.bed} {input.chain} {output.bed} {output.unmapped} > {log} 2>&1"
 
 
+rule make_tss_bed:
+    input:
+        gtf=GTF,
+    output:
+        bed=TSS_BED,
+    params:
+        type_filter=lambda wc: (
+            '$0 ~ /transcript_type "protein_coding"/' if wc.tss_source == "protein_coding" else "1"
+        ),
+    wildcard_constraints:
+        tss_source="all|protein_coding",
+    log:
+        os.path.join(LOGS, "resources", "make_tss_bed_{tss_source}.log"),
+    conda:
+        "../envs/download.yaml"
+    shell:
+        r"""
+        (
+        awk 'BEGIN{{FS=OFS="\t"}}
+            $3 == "transcript" && ({params.type_filter}) {{
+                 match($9, /gene_name "[^"]+"/);       gname = substr($9, RSTART+11, RLENGTH-12);
+                 match($9, /transcript_id "[^"]+"/);   tid   = substr($9, RSTART+15, RLENGTH-16);
+                 tss = ($7 == "+") ? $4 : $5;          # GTF is 1-based, inclusive
+                 print $1, tss-1, tss, gname"|"tid, ".", $7
+             }}' {input.gtf} \
+        | sort -k1,1 -k2,2n -u > {output.bed}
+        ) 2> {log}
+        """
+
+
+
+
+
+
+
+
 rule unibind_enrich:
     input:
         lola=UNIBIND["lola_db"],
@@ -97,3 +133,8 @@ rule unibind_enrich_ocr_universe:
         bash {params.enrich} oneSetBg \
             {input.lola} {input.bed} {input.universe} {params.outdir} > {log} 2>&1
         """
+
+# TODO finish split_sig_cre_by_tss rule
+rule split_sig_cre_by_tss:
+    input:
+        

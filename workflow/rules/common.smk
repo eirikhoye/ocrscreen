@@ -329,6 +329,7 @@ OCR_UNIVERSE_HG38 = os.path.join(TF_DIR, "{cell_line}_ocr_universe_hg38.bed")
 OCR_UNIVERSE_UNMAPPED = os.path.join(TF_DIR, "{cell_line}_ocr_universe_unmapped.bed")
 UNIBIND_OUT = os.path.join(TF_DIR, "unibind_universe", "allEnrichments.tsv")
 UNIBIND_OUT_OCR = os.path.join(TF_DIR, "ocr_universe", "allEnrichments.tsv")
+TSS_BED = os.path.join(GENOME_DIR, "tss_{tss_source}_hg19.bed")
 
 ENCODE_TRACK = os.path.join(RESOURCES, "encode", "tracks", "{name}")
 
