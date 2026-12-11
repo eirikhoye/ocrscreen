@@ -66,7 +66,7 @@ LOGS = os.path.join(RESULTS, "logs")
 SCRIPTS = os.path.join(workflow.basedir, "scripts")
 
 
-def script(name):
+def script_path(name):
     """Absolute path of a script in workflow/scripts (for shell: rules)."""
     return os.path.join(SCRIPTS, name)
 

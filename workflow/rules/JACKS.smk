@@ -77,7 +77,7 @@ rule make_enhancer_activity_bed_filtered:
         bed=ENHANCER_BED_FILTERED,
     params:
         fdr=config["jacks"]["fdr_threshold"],
-        script=script("make_enhancer_activity_bed.py"),
+        script=script_path("make_enhancer_activity_bed.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "make_enhancer_activity_bed_filtered.log"),
     conda:
@@ -98,7 +98,7 @@ rule make_enhancer_activity_bed_unfiltered:
         bed=ENHANCER_BED_UNFILTERED,
     params:
         fdr=config["jacks"]["fdr_threshold"],
-        script=script("make_enhancer_activity_bed.py"),
+        script=script_path("make_enhancer_activity_bed.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "make_enhancer_activity_bed_unfiltered.log"),
     conda:
@@ -119,7 +119,7 @@ rule make_narrowpeaks_bed:
         bed=ENHANCER_NARROWPEAK,
     params:
         fdr=config["jacks"]["fdr_threshold"],
-        script=script("make_enhancer_narrowpeaks.py"),
+        script=script_path("make_enhancer_narrowpeaks.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "make_narrowpeaks_bed.log"),
     conda:

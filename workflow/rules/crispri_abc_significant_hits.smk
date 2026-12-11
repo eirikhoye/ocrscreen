@@ -21,7 +21,7 @@ rule crispri_abc_significant_hits:
         bed=SIG_CRE_BED,
     params:
         coord_col=lambda wc: f"Coord_{wc.cell_line}",
-        script=script("crispri_ocr_abc_hits.py"),
+        script=script_path("crispri_ocr_abc_hits.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "crispri_abc_significant_hits.log"),
     conda:

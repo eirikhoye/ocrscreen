@@ -13,7 +13,7 @@ rule ssmd2bed:
     output:
         bed=SSMD_BED,
     params:
-        script=script("ssmd2bed.py"),
+        script=script_path("ssmd2bed.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "ssmd2bed_{sample}_{mode}.log"),
     conda:

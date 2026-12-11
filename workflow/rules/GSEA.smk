@@ -46,7 +46,7 @@ rule run_GSEA:
     params:
         outdir=lambda wc, output: os.path.dirname(output[0]),
         permutations=config["gsea"]["permutations"],
-        script=script("run_gsea.py"),
+        script=script_path("run_gsea.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "gsea_{gene_set}.log"),
     conda:

@@ -29,7 +29,7 @@ rule run_stare:
         column=lambda wc: ABC_RUNS[wc.abc_run]["column"],
         tss=lambda wc: ABC_RUNS[wc.abc_run]["tss"],
         bin_size=KR["bin_size"],
-        rmtree=script("stare_rmtree.py"),
+        rmtree=script_path("stare_rmtree.py"),
     threads: config["abc_stare"]["threads"]
     log:
         os.path.join(LOGS, "{cell_line}", "stare_{abc_run}.log"),

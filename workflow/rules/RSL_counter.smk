@@ -31,7 +31,7 @@ rule make_config_crisprcounter:
         fastqdir=lambda wc: CELL_CFG[wc.cell_line]["fastq_dir"],
         prefix=RSL_COUNTS,
         outdir=lambda wc, output: os.path.dirname(output[0]),
-        script=script("makeCounterConfig.py"),
+        script=script_path("makeCounterConfig.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "make_config_crisprcounter_{sample}.log"),
     conda:
@@ -74,7 +74,7 @@ rule process_RSL:
     params:
         col1=lambda wc: f"{wc.sample}_{STAGES[0]}",
         col2=lambda wc: f"{wc.sample}_{STAGES[1]}",
-        script=script("process_RSL_data.py"),
+        script=script_path("process_RSL_data.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "process_RSL_{sample}.log"),
     conda:
@@ -91,7 +91,7 @@ rule bin_RSL:
     params:
         nr_nt=config["crispr"]["rsl_bin_nt"],
         min_count=config["crispr"]["rsl_bin_min_count"],
-        script=script("bin_truncated_rsl_counts.pl"),
+        script=script_path("bin_truncated_rsl_counts.pl"),
     log:
         os.path.join(LOGS, "{cell_line}", "bin_RSL_{sample}.log"),
     conda:
@@ -112,7 +112,7 @@ rule calculate_SSMD:
         filter_on_sum=config["crispr"]["ssmd"]["filter_on_sum"],
         negcon=lambda wc: CELL_CFG[wc.cell_line]["neg_con"],
         header=lambda wc: f"RSL.guide,guide.set,Control,{wc.sample}_{STAGES[1]}",
-        script=script("IRA-SSMD_modded.R"),
+        script=script_path("IRA-SSMD_modded.R"),
     log:
         os.path.join(LOGS, "{cell_line}", "calculate_SSMD_{sample}.log"),
     conda:

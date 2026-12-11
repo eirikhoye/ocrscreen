@@ -180,6 +180,174 @@ from GEO automatically). A precomputed KR contact directory can be given with
 
 All configuration keys are documented in [`config/README.md`](config/README.md).
 
+## Step-by-step full run
+
+The full run takes several days (the Hi-C alignment is most of it), so run it in stages:
+each stage is checked before the next, and Snakemake skips whatever earlier stages
+already produced. A failed stage is resumed by fixing the cause and repeating the same
+command.
+
+### 1. Local config with your own paths
+
+Machine-specific settings go in `config/local.yaml`, which is git-ignored. Snakemake
+loads `config/config.yaml` first (the `configfile:` line in the Snakefile) and then
+`--configfile config/local.yaml` on top of it:
+
+- dictionaries are merged key by key, so `local.yaml` only needs the keys that differ;
+- lists and single values are replaced whole, so a `modules:` list in `local.yaml` must
+  be complete;
+- `--config key=value` on the command line overrides both files.
+
+A minimal `config/local.yaml` (if one already exists on your machine, reuse it: it
+holds the real paths of the private inputs):
+
+```yaml
+# Large outputs: put them on a disk without continuous backup
+results: /path/to/nobackup/ocrscreen/results
+
+modules:              # complete list (lists are replaced, not merged)
+  - crispr_library
+  - RSL_counter
+  - pathway
+  - ssmd2bed
+  - JACKS
+  - GenomeTracks
+  - sra
+  - bwa
+  - pairtools
+  - pairs2hic
+  - hic2KR
+  - set_HIC           # HMEC from the published map, RWPE from reads
+  - ABC_STARE
+  - crispri_abc_significant_hits
+  - GSEA
+  - dl_encode
+  - TFenrich
+  - TFenrich_OCR_universe
+
+cell_lines:
+  RWPE:
+    fastq_dir: /path/to/RWPE/screen/fastq
+    library:   /path/to/LibraryFile_RWPE.csv
+    coords:    /path/to/Final_List_RWPE.csv
+  HMEC:
+    fastq_dir: /path/to/HMEC/screen/fastq
+    library:   /path/to/LibraryFile_Me16C.csv
+    coords:    /path/to/Final_List_HMEC.csv
+    precomputed_hic: resources/hic/GSE63525_HMEC_combined.hic   # downloaded from GEO
+
+crispr:
+  crisprcounter:
+    jar: /path/to/CrisprCounter.jar
+unibind:
+  enrich_script: /path/to/unibind_enrichment/bin/UniBind_enrich.sh
+  container:     /path/to/unibind_enrichment_0.2.sif
+  lola_db:       /path/to/hg38_robust_UniBind_LOLA.RDS
+  lola_universe: /path/to/hg38_robust_UniBind_LOLA_universe.RDS
+```
+
+`set_HIC` only skips the read processing of cell lines that have a `precomputed_hic`
+or `precomputed_contacts` path; the others (here RWPE) are still processed from SRA.
+Keep `resources:` at its default: some config values (`dnase_peaks`,
+`precomputed_hic`, `hic.precomputed_hic_urls`) spell out `resources/...` directly.
+
+### 2. Environment
+
+Run inside `tmux` or `screen`: the run takes days and must survive a lost connection.
+
+```bash
+tmux new -s ocrscreen
+cd /path/to/ocrscreen
+source .venv/bin/activate          # snakemake (see Installation)
+module load Miniforge3             # or any other way to put conda/mamba on PATH
+conda --version && snakemake --version
+```
+
+### 3. Keep large files off backed-up storage (optional)
+
+Point `S` at a disk without continuous backup. Downloaded references (bwa-mem2 index,
+HMEC `.hic`; ~50 GB) go there through symlinks, so the paths in the config stay the same:
+
+```bash
+S=/path/to/nobackup/ocrscreen      # same disk as `results:` in local.yaml
+mkdir -p $S/results $S/conda-envs $S/resources/genome $S/resources/hic
+ln -s $S/resources/genome resources/genome
+ln -s $S/resources/hic    resources/hic
+```
+
+### 4. Base command
+
+Repeat this (and the `S=` line) in every new shell:
+
+```bash
+SM="snakemake --use-conda --conda-prefix $S/conda-envs \
+    --configfile config/local.yaml \
+    --rerun-incomplete --keep-going --printshellcmds"
+# Apptainer only sees bound directories: bind the repo, $S and the temp dir
+BIND="--use-singularity --singularity-args '--bind /path/to/ocrscreen,$S,/tmp'"
+```
+
+### 5. Lint and dry run
+
+```bash
+snakemake --lint --configfile config/local.yaml
+$SM -n | tail -40                  # job summary (~138 jobs with HMEC precomputed)
+$SM -n | grep -c SRR16586          # 0 = no HMEC reads processed (set_HIC active)
+```
+
+A `MissingInputException` here means a path in `local.yaml` is wrong.
+
+### 6. Build all conda environments
+
+```bash
+$SM --conda-create-envs-only --cores 4
+```
+
+If an environment does not solve, loosen the pin in `workflow/envs/<env>.yaml` and repeat.
+
+### 7. Run the stages
+
+A `--config 'modules=[...]'` override replaces the module list from `local.yaml`
+completely: **keep `set_HIC` in every Hi-C stage**, otherwise the HMEC reads are
+processed after all.
+
+```bash
+# 7a. CRISPRi screen (hours). Check results/<CELL>/crispr/SSMD_figures/ and jacks/ after.
+$SM --cores 32 --config 'modules=["crispr_library","RSL_counter","pathway","ssmd2bed","JACKS","GenomeTracks"]'
+
+# 7b. Hi-C smoke test on 5 M read pairs per run, in a separate results folder.
+#     Also builds the bwa-mem2 index (~90 GB RAM) and downloads the HMEC .hic;
+#     the full run reuses both.
+printf 'results: %s\nhic:\n  max_spots: 5000000\n' "$S/results_test" > config/test_hic.yaml
+$SM --configfile config/local.yaml config/test_hic.yaml --cores 64 \
+    --config 'modules=["sra","bwa","pairtools","pairs2hic","hic2KR","set_HIC"]'
+
+# 7c. Full Hi-C (days)
+$SM --cores 96 --config 'modules=["sra","bwa","pairtools","pairs2hic","hic2KR","set_HIC"]'
+
+# 7d. Everything else: ABC/STARE, significant hits, GSEA (needs internet), ENCODE, TFenrich.
+#     eval keeps the quotes inside $BIND intact.
+eval $SM $BIND --cores 64
+```
+
+Delete `config/test_hic.yaml` and `$S/results_test` once the smoke test has passed.
+
+### 8. When something fails
+
+```bash
+ls -t .snakemake/log/ | head -1    # newest run log: shows the failed job and its log file
+$SM --unlock                       # only if Snakemake reports a locked directory
+```
+
+Per-job logs are in `<results>/logs/<CELL>/`. Fix the cause and rerun the same command.
+
+### 9. Sanity checks
+
+```bash
+wc -l $S/results/*/crispri_abc/*_sig_CRE_hg19.bed      # significant OCRs per cell line
+ls $S/results/*/tfenrich/*/allEnrichments.tsv          # TF enrichment for both cell lines
+```
+
 ## Output layout
 
 ```

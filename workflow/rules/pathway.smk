@@ -16,7 +16,7 @@ rule make_gmt:
         GMT_FILE,
     params:
         neg_con=lambda wc: CELL_CFG[wc.cell_line]["neg_con"],
-        script=script("convert_RSL_counts_to_gmt.py"),
+        script=script_path("convert_RSL_counts_to_gmt.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "make_gmt_{sample}.log"),
     conda:
@@ -64,7 +64,7 @@ rule plot_SSMD:
         SSMD_FIGURE,
     params:
         neg_con=lambda wc: CELL_CFG[wc.cell_line]["neg_con"],
-        script=script("plot_SSMD.py"),
+        script=script_path("plot_SSMD.py"),
     log:
         os.path.join(LOGS, "{cell_line}", "plot_SSMD.log"),
     conda:
