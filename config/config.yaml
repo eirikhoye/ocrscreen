@@ -158,9 +158,11 @@ abc_stare:
   threads: 32
   runs:
     dnase:             {activity: dnase,     column: "7",  tss: all_tss, gtf: all}
-    jacks_fdr:         {activity: jacks_fdr, column: "5+", tss: 5_tss,   gtf: all}
-    jacks_all:         {activity: jacks_all, column: "5+", tss: 5_tss,   gtf: all}
-    jacks_fdr_protein: {activity: jacks_fdr, column: "5+", tss: 5_tss,   gtf: protein_coding}
+    # JACKS-based runs: not used for the paper (significant hits are called with MAGeCK
+    # pathway). Need modules JACKS (+ GSEA for jacks_fdr_protein) when re-enabled.
+    # jacks_fdr:         {activity: jacks_fdr, column: "5+", tss: 5_tss,   gtf: all}
+    # jacks_all:         {activity: jacks_all, column: "5+", tss: 5_tss,   gtf: all}
+    # jacks_fdr_protein: {activity: jacks_fdr, column: "5+", tss: 5_tss,   gtf: protein_coding}
 
 # -------------------------------------------------------------------------------------
 # CRISPRi x ABC significant hits (also produces the BED used by TF enrichment)

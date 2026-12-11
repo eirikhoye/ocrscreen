@@ -8,6 +8,7 @@ used as activity input for ABC/STARE. Requires RSL_counter and crispr_library ou
 """
 
 
+
 rule aggregate_RSL:
     input:
         binned_counts_of_cell,
@@ -39,12 +40,24 @@ rule convert_RSL_to_synthetic_replicates:
         "../scripts/rsl_synthetic_replicates.py"
 
 
+rule jacks_ctrl_genes:
+    input:
+        LIBRARY,
+    output:
+        os.path.join(RESULTS, "{cell_line}", "jacks", "ctrl_genes.txt"),
+    params:
+        prefix=lambda wc: CELL_CFG[wc.cell_line]["neg_con"],
+    shell:
+        "cut -d, -f3 {input} | grep '^{params.prefix}' | sort -u > {output}"
+
+
 rule JACKS:
     input:
         counts=RSL_SYNTHETIC_REPLICATES,
         repmap=REPMAP,
         ref=LIBRARY,
         run_jacks=RUN_JACKS,
+        ctrl=rules.jacks_ctrl_genes.output[0]
     output:
         JACKS_OUTPUTS,
     params:
@@ -64,7 +77,7 @@ rule JACKS:
             --sgrna_hdr {params.sgrna_hdr} \
             --gene_hdr {params.gene_hdr} \
             --outprefix={params.outprefix} \
-            --ctrl_genes={params.ctrl_genes} > {log} 2>&1
+            --ctrl_genes={input.ctrl} > {log} 2>&1
         """
 
 
