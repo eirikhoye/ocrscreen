@@ -36,7 +36,7 @@ class CRISPRiData:
 #   Helper functions
 # ─────────────────────────────────────────────────────────────────────────────
 
-def split_ocr_other(df, column="Pathway", MATCH=r"^R\d+$"):
+def split_ocr_other(df, column="Pathway", MATCH=r"^[RH]\d+$"):
     """
     Split a DataFrame into OCR rows and non-OCR rows based on a regex match.
 
@@ -298,7 +298,7 @@ def compute_concordance(data: CRISPRiData, coord_col='Coord_RWPE'):
     print(f"ABC score range: {data.abc['ABC-Score'].min():.4f} – {data.abc['ABC-Score'].max():.4f}")
     print(f"All ABC scores >= 0.02 (pre-filtered): {(data.abc['ABC-Score'] >= 0.02).all()}")
 
-    OCR_PATTERN = r'^R\d+$'
+    OCR_PATTERN = r'^[RH]\d+$'
 
     p1_ocr = data.pathway_R1[
         data.pathway_R1['Pathway'].astype(str).str.match(OCR_PATTERN)
