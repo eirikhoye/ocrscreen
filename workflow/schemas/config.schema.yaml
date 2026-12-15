@@ -31,6 +31,8 @@ properties:
         - dl_encode
         - TFenrich
         - TFenrich_OCR_universe
+        - TFenrich_split
+        - TFenrich_overlaps
     uniqueItems: true
 
   results: {type: string}

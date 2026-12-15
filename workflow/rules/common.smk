@@ -36,10 +36,15 @@ KNOWN_MODULES = [
     "dl_encode",
     "TFenrich",
     "TFenrich_OCR_universe",
+    "TFenrich_split",
+    "TFenrich_overlaps",
 ]
 
 # Modules that share one rule file (rule names must stay unique).
 MODULE_RULE_FILE = {"TFenrich_OCR_universe": "TFenrich"}
+
+# Modules whose rule file uses paths defined by another module's rule file.
+MODULE_REQUIRES = {"TFenrich_overlaps": "TFenrich_split"}
 
 MODULES = list(config["modules"])
 _unknown = [m for m in MODULES if m not in KNOWN_MODULES]
@@ -51,9 +56,12 @@ def module_rule_files(modules):
     """Rule files to include for the enabled modules (deduplicated, in order)."""
     files = []
     for m in modules:
-        f = MODULE_RULE_FILE.get(m, m)
-        if f not in files:
-            files.append(f)
+        for name in (MODULE_REQUIRES.get(m), m):
+            if name is None:
+                continue
+            f = MODULE_RULE_FILE.get(name, name)
+            if f not in files:
+                files.append(f)
     return files
 
 
@@ -453,5 +461,15 @@ def get_final_output(modules):
 
     if "TFenrich_OCR_universe" in modules:
         out += expand(UNIBIND_OUT_OCR, cell_line=xc)
+
+    # Paths of the two modules below are defined in their own rule files, which
+    # workflow/Snakefile has included by the time this function runs.
+    if "TFenrich_split" in modules:
+        out += expand(SPLIT_ENRICHMENT, cell_line=xc, ocr_class=OCR_CLASSES)
+        out.append(SPLIT_COUNTS)
+
+    if "TFenrich_overlaps" in modules:
+        out.append(UNIBIND_DATASETS)
+        out += expand(UNIBIND_OVERLAPS, cell_line=xc)
 
     return list(dict.fromkeys(out))
